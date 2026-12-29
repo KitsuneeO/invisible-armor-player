@@ -1,0 +1,14 @@
+{
+  "modmenu.descriptionTranslation.invisiblearmorplayer": "Hide armor on your own player model. Client-side only. Other players still see your armor.",
+  "key.category.invisiblearmorplayer.general": "Invisible Armor Player",
+  "key.invisiblearmorplayer.toggle": "Toggle Invisible Armor",
+  "key.invisiblearmorplayer.settings": "Open Invisible Armor Settings",
+  "message.invisiblearmorplayer.enabled": "Invisible Armor: ON",
+  "message.invisiblearmorplayer.disabled": "Invisible Armor: OFF",
+  "config.invisiblearmorplayer.title": "Invisible Armor Player",
+  "config.invisiblearmorplayer.description": "Hide armor on your own player model. Client-side only.",
+  "config.invisiblearmorplayer.page.general.title": "General",
+  "config.invisiblearmorplayer.page.general.description": "Armor visibility for your own player model",
+  "config.invisiblearmorplayer.enabled.label": "Hide armor",
+  "config.invisiblearmorplayer.enabled.description": "Skip the armor layer on your own player model. Other players still see your armor."
+}

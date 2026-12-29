@@ -1,0 +1,28 @@
+pluginManagement {
+    repositories {
+        maven {
+            name = 'Fabric'
+            url = 'https://maven.fabricmc.net/'
+        }
+        maven {
+            name = 'TerraformersMC'
+            url = 'https://maven.terraformersmc.com/releases/'
+        }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+rootProject.name = 'invisible-armor-player'
+
+def requested = providers.gradleProperty('iavp.versions').getOrElse('all').split(',')*.trim().findAll { it }
+def versionDirs = (file('versions').listFiles() ?: new File[0])
+        .findAll { it.directory && new File(it, 'gradle.properties').file }
+        .sort { it.name }
+
+versionDirs.each { dir ->
+    if (requested.contains('all') || requested.contains(dir.name)) {
+        include(dir.name)
+        project(":${dir.name}").projectDir = dir
+    }
+}

@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "invisiblearmorplayer",
+  "version": "${version}",
+  "name": "Invisible Armor Player",
+  "description": "Client-side toggle that hides armor on your own player model while everyone else still sees it normally. Uses SuneLib's config menu. Source and issues: https://github.com/KitsuneeO/invisible-armor-player",
+  "authors": [
+    "KitsuneeO"
+  ],
+  "contact": {
+    "homepage": "https://github.com/KitsuneeO/invisible-armor-player",
+    "sources": "https://github.com/KitsuneeO/invisible-armor-player",
+    "issues": "https://github.com/KitsuneeO/invisible-armor-player/issues"
+  },
+  "license": "MIT",
+  "icon": "assets/invisiblearmorplayer/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.kitsunee.invisiblearmor.InvisibleArmorPlayerClient"
+    ],
+    "sunelib": [
+      "dev.kitsunee.invisiblearmor.InvisibleArmorConfig"
+    ]
+  },
+  "mixins": [
+    {
+      "config": "invisiblearmorplayer.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": "${loader_dependency}",
+    "minecraft": "${minecraft_dependency}",
+    "java": ">=${java_version}",
+    "fabric-api": "*",
+    "sunelib": ">=${sunelib_version}",
+    "modmenu": "${modmenu_dependency}"
+  }
+}

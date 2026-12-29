@@ -1,0 +1,195 @@
+// Invisible Armor Player multi-version build script (same layered layout as SuneLib).
+// Each folder under versions/ is a Fabric subproject. A version inherits files from its
+// parent chain and finally from the repository root source set. A file in a closer layer
+// overrides the same relative path in a farther layer; a sibling "<path>.removed" marker
+// deletes a file inherited from a farther layer.
+
+def versionsRoot = rootProject.file('versions')
+def versionName = project.name
+def versionDir = new File(versionsRoot, versionName)
+
+def readProps = { File dir ->
+    def props = new Properties()
+    new File(dir, 'gradle.properties').withInputStream { props.load(it) }
+    props
+}
+
+def chain = []
+def cursor = versionDir
+while (cursor != null) {
+    if (chain.contains(cursor)) {
+        throw new GradleException("Version folder parent cycle at ${cursor.name}")
+    }
+    chain << cursor
+    def parent = readProps(cursor).getProperty('parent', '').trim()
+    if (parent && !new File(versionsRoot, parent).directory) {
+        throw new GradleException("${cursor.name}: parent folder versions/${parent} does not exist")
+    }
+    cursor = parent ? new File(versionsRoot, parent) : null
+}
+// Nearest layer first; the repository root is the shared base layer.
+def layers = chain + [rootProject.projectDir]
+def versionProps = readProps(versionDir)
+
+def minecraftVersion = versionProps.getProperty('minecraft_version')
+def remap = (minecraftVersion.tokenize('.')[0] as int) < 26
+def javaVersion = versionProps.getProperty('java_version') as int
+def modmenuVersion = versionProps.getProperty('modmenu_version')
+def fabricVersion = versionProps.getProperty('fabric_version', '').trim()
+def mcVersions = (versionProps.getProperty('mc_versions') ?: minecraftVersion).toString().split(',')*.trim().findAll { it }
+def sunelibVersion = rootProject.sunelib_version
+def sunelibJar = rootProject.file("libs/sunelib-${sunelibVersion}+${versionName}.jar")
+if (!sunelibJar.isFile()) {
+    throw new GradleException("${versionName}: missing ${sunelibJar}")
+}
+
+if (remap) {
+    apply plugin: 'net.fabricmc.fabric-loom-remap'
+} else {
+    apply plugin: 'net.fabricmc.fabric-loom'
+}
+apply plugin: 'maven-publish'
+
+version = "${rootProject.mod_version}+${versionName}"
+group = rootProject.maven_group
+
+base {
+    archivesName = rootProject.archives_base_name
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(javaVersion)
+    }
+    sourceCompatibility = JavaVersion.toVersion(javaVersion)
+    targetCompatibility = JavaVersion.toVersion(javaVersion)
+    withSourcesJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = javaVersion
+    options.encoding = 'UTF-8'
+}
+
+// ---------------------------------------------------------------------------
+// Dependencies
+// ---------------------------------------------------------------------------
+repositories {
+    maven {
+        name = 'TerraformersMC'
+        url = 'https://maven.terraformersmc.com/releases/'
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraftVersion}"
+    if (remap) {
+        mappings loom.officialMojangMappings()
+        modImplementation "net.fabricmc:fabric-loader:${rootProject.loader_version}"
+        modImplementation "com.terraformersmc:modmenu:${modmenuVersion}"
+        if (fabricVersion) {
+            modImplementation "net.fabricmc.fabric-api:fabric-api:${fabricVersion}"
+        }
+        modImplementation files(sunelibJar)
+    } else {
+        implementation "net.fabricmc:fabric-loader:${rootProject.loader_version}"
+        implementation "com.terraformersmc:modmenu:${modmenuVersion}"
+        if (fabricVersion) {
+            implementation "net.fabricmc.fabric-api:fabric-api:${fabricVersion}"
+        }
+        implementation files(sunelibJar)
+    }
+}
+
+configurations.configureEach {
+    resolutionStrategy.eachDependency { details ->
+        def version = details.requested.version
+        if (details.requested.group == 'org.lwjgl' && version != null && version.contains('-mojang-')) {
+            details.useVersion(version.substring(0, version.indexOf('-mojang-')))
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Layered sources: child layers override parents, root is the shared base.
+// ---------------------------------------------------------------------------
+def prepareJava = tasks.register('prepareVersionJava', Sync) {
+    into layout.buildDirectory.dir('invisiblearmor/generated/java')
+    includeEmptyDirs = false
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    layers.eachWithIndex { File layer, int index ->
+        def dir = new File(layer, 'src/main/java')
+        if (dir.directory) {
+            from(dir) {
+                exclude '**/*.removed'
+                eachFile { details ->
+                    def relative = details.relativePath.pathString
+                    if ((0..<index).any { nearer -> new File(layers[nearer], 'src/main/java/' + relative + '.removed').exists() }) {
+                        details.exclude()
+                    }
+                }
+            }
+        }
+    }
+    inputs.files(layers.collect { new File(it, 'src/main/java') }.findAll { it.directory })
+}
+
+def prepareResources = tasks.register('prepareVersionResources', Sync) {
+    into layout.buildDirectory.dir('invisiblearmor/generated/resources')
+    includeEmptyDirs = false
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    layers.eachWithIndex { File layer, int index ->
+        def dir = new File(layer, 'src/main/resources')
+        if (dir.directory) {
+            from(dir) {
+                exclude '**/*.removed'
+                eachFile { details ->
+                    def relative = details.relativePath.pathString
+                    if ((0..<index).any { nearer -> new File(layers[nearer], 'src/main/resources/' + relative + '.removed').exists() }) {
+                        details.exclude()
+                    }
+                }
+            }
+        }
+    }
+    inputs.files(layers.collect { new File(it, 'src/main/resources') }.findAll { it.directory })
+}
+
+sourceSets {
+    main {
+        java.setSrcDirs([layout.buildDirectory.dir('invisiblearmor/generated/java')])
+        resources.setSrcDirs([layout.buildDirectory.dir('invisiblearmor/generated/resources')])
+    }
+}
+
+tasks.named('compileJava') { dependsOn prepareJava }
+tasks.named('processResources') { dependsOn prepareResources }
+tasks.named('sourcesJar') {
+    dependsOn prepareJava
+    dependsOn prepareResources
+}
+
+// ---------------------------------------------------------------------------
+// Resource expansion (fabric.mod.json templating)
+// ---------------------------------------------------------------------------
+def expansions = [
+        version             : project.version.toString(),
+        minecraft_dependency: mcVersions.size() == 1 ? mcVersions[0] : ">=${mcVersions.first()} <=${mcVersions.last()}",
+        java_version        : javaVersion.toString(),
+        loader_dependency   : ">=${rootProject.loader_version}",
+        sunelib_version     : sunelibVersion,
+        modmenu_dependency  : ">=${modmenuVersion}"
+]
+
+processResources {
+    inputs.properties expansions
+    filesMatching(['fabric.mod.json']) {
+        expand expansions
+    }
+}
+
+jar {
+    from(rootProject.file('LICENSE')) {
+        rename { "${it}_${project.base.archivesName.get()}" }
+    }
+}

@@ -1,0 +1,14 @@
+{
+  "modmenu.descriptionTranslation.invisiblearmorplayer": "Ukrywa zbroję na Twoim modelu gracza. Działa tylko po stronie klienta. Inni gracze nadal widzą Twoją zbroję.",
+  "key.category.invisiblearmorplayer.general": "Invisible Armor Player",
+  "key.invisiblearmorplayer.toggle": "Przełącz ukrywanie zbroi",
+  "key.invisiblearmorplayer.settings": "Otwórz ustawienia Invisible Armor Player",
+  "message.invisiblearmorplayer.enabled": "Ukrywanie zbroi: WŁ.",
+  "message.invisiblearmorplayer.disabled": "Ukrywanie zbroi: WYŁ.",
+  "config.invisiblearmorplayer.title": "Invisible Armor Player",
+  "config.invisiblearmorplayer.description": "Ukrywa zbroję na Twoim modelu gracza. Działa tylko po stronie klienta.",
+  "config.invisiblearmorplayer.page.general.title": "Ogólne",
+  "config.invisiblearmorplayer.page.general.description": "Widoczność zbroi na Twoim modelu gracza",
+  "config.invisiblearmorplayer.enabled.label": "Ukryj zbroję",
+  "config.invisiblearmorplayer.enabled.description": "Pomija warstwę zbroi na Twoim modelu gracza. Inni gracze nadal widzą Twoją zbroję."
+}
